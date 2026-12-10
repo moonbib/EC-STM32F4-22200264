@@ -1,8 +1,12 @@
 /*----------------------------------------------------------------
-Author           : Jueon Moon
+@ Embedded Controller by Young-Keun Kim - Handong Global University
+Author           : Yejun Lee
+Created          : 10-22-2026
 Modified         : 10-22-2026
+Language/ver     : C in VS Code
+
 Description      : ADC library (Nucleo-F411RE), regular and injected groups.
-                   See ecADC2.h for the usage patterns.
+
                    Polling (Arduino style):
                        ADC_init(PB_0);
                        value = ADC_read_poll();

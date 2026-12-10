@@ -1,0 +1,401 @@
+
+# Hardware Unit Test
+
+## 1. Test Progress
+
+| Hardware | Function | Status |
+|---|---|---|
+| FSR402 | Grip Detection | Threshold Selected |
+| Push Button | Mode Control | Pending |
+| MPU6050 | Motion Detection | Pending |
+| DRV8833 + Motor | Vibration Feedback | Pending |
+| DFPlayer + Speaker | Sound Effect | Pending |
+| HC-SR04 | Distance Detection | Pending |
+| HC-06 | Bluetooth Communication | Pending |
+| MCU1 & MCU2 | UART Communication | Pending |
+| WS2812 | LED Control | Pending |
+
+---
+
+## 2. FSR402
+
+### 2.1. Objective
+
+- Detect whether the user is holding the lightsaber.
+- Determine the ADC threshold for grip detection.
+- Prevent unnecessary state transitions.
+
+### 2.2. Pin Configuration
+
+| Parameter | Configuration |
+|---|---|
+| MCU | MCU1 |
+| Peripheral | ADC1 |
+| Channel | IN0 |
+| Pin | PA0 (A0) |
+| Supply Voltage | 3.3V |
+| Resolution | 12-bit |
+| External Resistor | 10kΩ |
+| Monitoring | USART2 (Tera Term) |
+| Baud Rate | 9600 |
+
+### 2.3. Circuit Connection
+
+```text
+      3.3V
+        |
+     FSR402
+        |
+        +-------- PA0 (ADC)
+        |
+      10kΩ
+        |
+       GND
+```
+
+| Component | Breadboard |
+|---|---|
+| MCU 3.3V | L+1 |
+| MCU GND | L-2 |
+| PA0 | B5 |
+| FSR Pin 1 | L+6 |
+| FSR Pin 2 | E5 |
+| 10kΩ Resistor | A5 - L-5 |
+
+### 2.4. Detection Criteria
+
+| Parameter | ADC Value | Status |
+|---|---:|---|
+| GRIP_THRESHOLD | 1000 | Selected |
+| RELEASE_THRESHOLD | 800 | Provisional |
+| ADC Maximum | 4095 | Fixed |
+
+| ADC Range | State |
+|---|---|
+| ADC >= 1000 | GRIP |
+| 800 < ADC < 1000 | Maintain Previous State |
+| ADC <= 800 | RELEASE |
+
+Hysteresis is applied to prevent repeated state transitions
+caused by small fluctuations in the ADC value.
+
+### 2.5. Test Code
+
+File: TEST_FSR402.c
+
+```c
+#include "ecSTM32F4v2.h"
+#include "ecADC2.h"
+#include <stdio.h>
+
+#define FSR_PIN            PA_0
+#define GRIP_THRESHOLD     1000
+#define RELEASE_THRESHOLD  800
+
+uint32_t fsr_value = 0;
+uint32_t voltage_mV = 0;
+uint8_t grip_state = 0;
+
+void setup(void);
+
+int main(void)
+{
+    setup();
+
+    printf("\r\n============================\r\n");
+    printf("       FSR402 TEST\r\n");
+    printf("============================\r\n");
+
+    while (1)
+    {
+        fsr_value = ADC_read_poll();
+
+        voltage_mV = fsr_value * 3300UL / 4095UL;
+
+        if (fsr_value >= GRIP_THRESHOLD)
+        {
+            grip_state = 1;
+        }
+        else if (fsr_value <= RELEASE_THRESHOLD)
+        {
+            grip_state = 0;
+        }
+
+        printf("ADC: %4lu | Voltage: %lu.%03lu V | %s\r\n",
+               (unsigned long)fsr_value,
+               (unsigned long)(voltage_mV / 1000),
+               (unsigned long)(voltage_mV % 1000),
+               grip_state ? "GRIP" : "RELEASE");
+
+        delay_ms(200);
+    }
+}
+
+void setup(void)
+{
+    RCC_PLL_init();
+    SysTick_init();
+    USART2_init();
+
+    ADC_init(FSR_PIN);
+}
+```
+
+### 2.6. Test Result
+
+Test Date: 2026-12-08
+
+- An ADC threshold of 1000 appears sufficient to detect
+  the user's hand resting on the grip.
+- GRIP_THRESHOLD is selected as 1000.
+- RELEASE_THRESHOLD is provisionally set to 800.
+- Exact measured ADC values have not been recorded.
+
+### 2.7. Further Improvements
+
+- Verify the threshold after mounting the FSR on the hilt.
+- Verify stable release detection.
+- Apply filtering if necessary.
+- Adjust the sampling interval during system integration.
+
+---
+
+
+## 3. Push Button
+
+### 3.1. Objective
+
+- Detect button press and release.
+- Generate an external interrupt when the button is pressed.
+- Prevent multiple inputs caused by mechanical chattering.
+- Use the button for lightsaber mode control.
+
+### 3.2. Pin Configuration
+
+| Parameter | Configuration |
+|---|---|
+| MCU | MCU1 |
+| Pin | PC7 (D9) |
+| GPIO Mode | Digital Input |
+| Pull-up / Pull-down | Internal Pull-up |
+| Interrupt | EXTI7 |
+| IRQ | EXTI9_5_IRQn |
+| Trigger | Falling Edge |
+| Debounce Time | 50ms |
+| Monitoring | USART2 (Tera Term) |
+| Baud Rate | 9600 |
+
+### 3.3. Circuit Connection
+
+```text
+         3.3V
+           |
+    Internal Pull-up
+           |
+PC7 -------+
+           |
+      Push Button
+           |
+          GND
+```
+
+| Component | Connection |
+|---|---|
+| Button (Red Wire) | PC7 (D9) |
+| Button (Black Wire) | GND |
+| External Resistor | Not Required |
+| External Power | Not Required |
+
+### 3.4. Detection Criteria
+
+| Parameter | Value |
+|---|---|
+| BUTTON_PRESSED | LOW (0) |
+| BUTTON_RELEASED | HIGH (1) |
+| EXTI_TRIGGER | FALL |
+| DEBOUNCE_MS | 50ms (Provisional) |
+
+The button uses an internal pull-up resistor.
+A falling edge occurs when the button is pressed.
+
+### 3.5. Test Code
+
+File: TEST_PushButton.c
+
+#### GPIO Input Test
+
+```c
+#include "ecSTM32F4v2.h"
+#include <stdio.h>
+
+#define BUTTON_PIN PC_7
+
+void setup(void);
+
+int main(void)
+{
+    setup();
+
+    while (1)
+    {
+        uint32_t button = GPIO_read(BUTTON_PIN);
+
+        printf("Button: %lu | %s\r\n",
+               (unsigned long)button,
+               button == 0 ? "PRESSED" : "RELEASED");
+
+        delay_ms(100);
+    }
+}
+
+void setup(void)
+{
+    RCC_PLL_init();
+    SysTick_init();
+    USART2_init();
+
+    GPIO_init(BUTTON_PIN, INPUT);
+    GPIO_pupd(BUTTON_PIN, EC_PU);
+}
+```
+
+#### EXTI & Debouncing Test
+
+```c
+#include "ecSTM32F4v2.h"
+#include "ecEXTI2.h"
+#include "ecSysTick2.h"
+#include <stdio.h>
+
+#define BUTTON_PIN   PC_7
+#define DEBOUNCE_MS  50
+
+volatile uint32_t irq_count = 0;
+
+uint32_t press_count = 0;
+uint32_t last_irq_count = 0;
+
+uint8_t raw_state = HIGH;
+uint8_t stable_state = HIGH;
+
+uint32_t change_time = 0;
+
+void setup(void);
+
+int main(void)
+{
+    setup();
+
+    printf("PUSH BUTTON TEST\r\n");
+
+    while (1)
+    {
+        uint8_t current_state = GPIO_read(BUTTON_PIN);
+
+        if (current_state != raw_state)
+        {
+            raw_state = current_state;
+            change_time = msTicks;
+        }
+
+        if ((raw_state != stable_state) &&
+            ((msTicks - change_time) >= DEBOUNCE_MS))
+        {
+            stable_state = raw_state;
+
+            if (stable_state == LOW)
+            {
+                if (irq_count != last_irq_count)
+                {
+                    last_irq_count = irq_count;
+                    press_count++;
+
+                    printf("[EXTI7] PRESSED | Count: %lu\r\n",
+                           (unsigned long)press_count);
+                }
+            }
+            else
+            {
+                last_irq_count = irq_count;
+
+                printf("RELEASED\r\n");
+            }
+        }
+    }
+}
+
+void setup(void)
+{
+    RCC_PLL_init();
+    SysTick_init();
+    USART2_init();
+
+    GPIO_init(BUTTON_PIN, INPUT);
+    GPIO_pupd(BUTTON_PIN, EC_PU);
+
+    EXTI_init(BUTTON_PIN, FALL, 10);
+}
+
+void EXTI9_5_IRQHandler(void)
+{
+    if (is_pending_EXTI(BUTTON_PIN))
+    {
+        irq_count++;
+        clear_pending_EXTI(BUTTON_PIN);
+    }
+}
+```
+
+### 3.6. Test Result
+
+Test Date: 2026-12-08
+
+| Test Item | Result |
+|---|---|
+| Hardware Connection | PASS |
+| GPIO Input | PASS |
+| Button Press Detection | PASS |
+| Button Release Detection | PASS |
+| External Interrupt | Pending |
+| Debouncing | Pending |
+
+The push button successfully operates using PC7
+and the internal pull-up resistor.
+
+### 3.7. Further Improvements
+
+- Verify EXTI operation.
+- Verify the 50ms debounce time.
+- Ensure one event per button press.
+- Integrate button events into the mode control system.
+
+---
+
+
+## 4. MPU6050
+
+Status: Pending
+
+## 5. DRV8833 & Vibration Motor
+
+Status: Pending
+
+## 6. DFPlayer Mini & Speaker
+
+Status: Pending
+
+## 7. HC-SR04
+
+Status: Pending
+
+## 8. HC-06
+
+Status: Pending
+
+## 9. MCU-to-MCU UART Communication
+
+Status: Pending
+
+## 10. WS2812 LED Strip
+
+Status: Pending

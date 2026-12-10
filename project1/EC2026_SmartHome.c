@@ -63,11 +63,11 @@ Description      : SMART HOME Project: Smart home device woth embedded system, l
 #define PULSE_MIN_US  500
 #define PULSE_MAX_US  2500
 
-#define SERVO_START   32
+#define SERVO_START   40
 
 // Motor Control Configuration
 #define FAN_ON_DUTY         0.8f
-#define SERVO_OPEN_ANGLE    100
+#define SERVO_OPEN_ANGLE    90
 #define SERVO_CLOSE_ANGLE   32
 
 // System State
@@ -168,6 +168,12 @@ void Bluetooth_Notify(void);
 
 // Servo_angle Function
 void Servo_setAngle(int angle);
+
+//JKIT EVAL board
+void JKIT_init(void);
+void JKIT_task(void);
+
+
 
 // Main Function
 int main(void)

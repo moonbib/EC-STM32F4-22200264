@@ -1,9 +1,10 @@
 /*----------------------------------------------------------------\
 @ Embedded Controller by Young-Keun Kim - Handong Global University
-Author           : Jueon Moon
+Author           : [Yejun Lee]
 Created          : 05-03-2021
-Modified         : 11-05-2026 
+Modified         : 10-21-2026 
 Language/ver     : C++ in VS Code
+
 Description      : [Write description here!!]
 /----------------------------------------------------------------*/
 

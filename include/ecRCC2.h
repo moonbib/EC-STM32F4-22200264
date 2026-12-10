@@ -1,8 +1,8 @@
 /*----------------------------------------------------------------\
 @ Embedded Controller by Young-Keun Kim - Handong Global University
-Author           : [ YOUR NAME GOES HERE !!!!!]
+Author           : [Yejun Lee]
 Created          : 05-03-2021
-Modified         : [WRITE THE DATE!!!!]
+Modified         : 16-09-2026 
 Language/ver     : C++ in VS Code
 
 Description      : System Clock Library. Distributed to Students for LAB_GPIO
@@ -34,9 +34,8 @@ void RCC_GPIOC_enable(void);
 ---------------------------------------------------------------- */
 void RCC_GPIOD_enable(void);
 void RCC_GPIOE_enable(void);
-
-//void RCC_GPIO_enable(GPIO_TypeDef * GPIOx);
-
+// void RCC_GPIO_enable(GPIO_TypeDef * GPIOx);
+void RCC_GPIO_enable(GPIO_TypeDef *Port);
 
 
 #ifdef __cplusplus

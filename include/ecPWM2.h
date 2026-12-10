@@ -1,6 +1,10 @@
 /*----------------------------------------------------------------\
-Author           : [ Jueon Moon ]
-Modified         : 10-29-2026
+@ Embedded Controller by Young-Keun Kim - Handong Global University
+Author           : [Yejun Lee]
+Created          : 05-03-2021
+Modified         : 10-29-2026 
+Language/ver     : C++ in VS Code
+
 Description      : [Write description here!!]
 *          PWM library - exercise version.
 *          Fill in every  "YOUR CODE GOES HERE"  and every  "____"  blank

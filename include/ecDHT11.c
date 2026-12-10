@@ -50,7 +50,7 @@ void DHT11_init(PinName_t pinName){
 	_pin = pinName;
 
 	GPIO_init(_pin, INPUT);
-	GPIO_pupd(_pin, EC_PU);				// idle high between transactions
+	GPIO_pupd(_pin, PU);				// idle high between transactions
 
 	_everRead = 0;
 }
@@ -80,7 +80,7 @@ int DHT11_read(void){
 	__disable_irq();
 
 	GPIO_init(_pin, INPUT);
-	GPIO_pupd(_pin, EC_PU);
+	GPIO_pupd(_pin, PU);
 
 	// The sensor answers with 80 us low, then 80 us high, then the first bit
 	if(wait_level(LOW,  DHT11_EDGE_US) ||

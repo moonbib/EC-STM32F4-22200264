@@ -1,16 +1,16 @@
 /*----------------------------------------------------------------\
 @ Embedded Controller by Young-Keun Kim - Handong Global University
-Author           : [ YOUR NAME GOES HERE !!!!!]
+Author           : [Yejun Lee]
 Created          : 05-03-2021
-Modified         : 10-21-2026 [WRITE THE DATE!!!!]
+Modified         : 11-05-2026 
 Language/ver     : C++ in VS Code
 
 Description      : [Write description here!!]
 /----------------------------------------------------------------*/
 
 
-#include "ecSTM32F4v2.h"
-// #include "ecICAP2.h"
+
+#include "ecICAP2.h"
 
 
 ////////////////////////////////////////////////////////////////
@@ -47,7 +47,7 @@ void ICAP_ICn_init(PinName_t pinName, uint32_t edge_type, uint32_t ICn) {
 // ---------------------------------------------------------------------
 // 1. Initialize GPIO port and pin as AF
     GPIO_init(pinName, AF);         // AF=2
-    GPIO_pupd(pinName,LOW);
+    GPIO_pupd(pinName, NO_PUPD);
     GPIO_ospeed(pinName, HIGH_SPEED);  // speed VHIGH=3
 
 // 2. Configure GPIO AFR by Pin num.
@@ -270,5 +270,6 @@ void ICAP_pinmap(PinName_t pinName, TIM_TypeDef **TIMx, int *chN){
       }
    }
 }
+
 
 

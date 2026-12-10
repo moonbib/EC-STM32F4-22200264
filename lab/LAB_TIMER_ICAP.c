@@ -15,8 +15,8 @@ Description      : [Timer Input Capture]
 // #include "ecPWM2.h"
 // #include "ecICAP2.h"
 
-#define PWM_PIN PA_6    // TIM3_CH1 : test signal (jumper PA_6 -> PB_6)
-#define ICAP_PIN    PB_6    // TIM4_CH1 : capture input
+#define PWM_PIN     PB_9    // TIM3_CH1 : test signal (jumper PA_6 -> PB_6)
+#define ICAP_PIN    PA_6    // TIM4_CH1 : capture input
 
 uint32_t pwm_period_ms=50;
 uint32_t uTick=10;

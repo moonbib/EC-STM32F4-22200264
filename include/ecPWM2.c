@@ -1,11 +1,16 @@
 /*----------------------------------------------------------------\
-Author           : [ Jueon Moon ]
-Modified         : 10-29-2026
-Description      : [Write description here!!]
-*          PWM library - exercise version.
-*          Fill in every  "YOUR CODE GOES HERE"  and every  "____"  blank
-*          in ecPWM2_student.c .  This header needs no editing.
+@ Embedded Controller by Young-Keun Kim - Handong Global University
+Author           : [Yejun Lee]
+Created          : 05-03-2021
+Modified         : 10-29-2026 
+Language/ver     : C++ in VS Code
 
+Description      : PWM Library for STM32F411
+                   - Configure GPIO pins for PWM output using Alternate Function.
+                   - Initialize timers and set PWM periods.
+                   - Generate PWM signals using Timer Compare Registers.
+                   - Control PWM duty ratio and pulse width.
+                   - Support PWM output through multiple timer channels.
 /----------------------------------------------------------------*/
 
 #include "ecPWM2.h"
@@ -22,6 +27,7 @@ void PWM_init_config(PinName_t pinName, uint32_t usec){
 	GPIO_TypeDef *port;
 	unsigned int pin;
 	ecPinmap(pinName, &port, &pin);
+
 	TIM_TypeDef *TIMx;
 	int chN;
 	PWM_pinmap(pinName, &TIMx, &chN);
@@ -31,7 +37,7 @@ void PWM_init_config(PinName_t pinName, uint32_t usec){
 
 // 2. Configure GPIO AFR by Pin x num.
 	//  AFR[0] holds pin 0~7, AFR[1] holds pin 8~15 : 4 bits per pin
-		uint32_t afrIdx   = pin >> 3;				// same as (pin/8)
+	uint32_t afrIdx   = pin >> 3;				// same as (pin/8)
 	uint32_t afrShift = 4 * (pin % 8);
 	uint32_t afNum    = 0;
 
@@ -43,8 +49,8 @@ void PWM_init_config(PinName_t pinName, uint32_t usec){
 
 	// Set AFR register for the pin
 	port->AFR[afrIdx] &= ~(0xFUL << afrShift);	// 4 bits per pin	
-	port->AFR[afrIdx] |= afNum << afrShift  ; 
-	
+	port->AFR[afrIdx] |= (afNum << afrShift);
+
 
 // 3. Initialize Timer : select CLK_CNT according to PWM period 
 	//   TIM2/TIM5 			(32-bit ARR) : 1 < usec < 2^32 usec 	-> TIM_init_us() 
@@ -56,8 +62,7 @@ void PWM_init_config(PinName_t pinName, uint32_t usec){
 	else {
 		uint32_t msec = usec / 1000;
 		if(msec > 6553) msec = 6553;			// 16-bit ARR has limit of 6.5sec
-		TIM_init(TIMx,msec);
-		// [YOUR CODE GOES HERE!!]				// 65 < msec <65,536 msec	-> TIM_init() 	
+		TIM_init(TIMx, msec);				    // 65 < msec <65,536 msec	-> TIM_init() 	
 	}
 // 4. Configure Timer Output mode as PWM
 	// Default: PWM Mode 1, active high, duty ratio = 50%
@@ -71,38 +76,33 @@ void PWM_init_config(PinName_t pinName, uint32_t usec){
 	TIMx->SR   = ~TIM_SR_UIF;					
 	// Enable timers
 	TIMx->CR1  |= TIM_CR1_CEN;  	
+
 }
 
 
 // Duty Ratio:  from 0.0 to 1.0
-void PWM_duty(PinName_t pinName, float duty) {
+void PWM_duty(PinName_t pinName, float duty){
 // 0. Match TIMx from  Port and Pin
 	GPIO_TypeDef *port;
 	unsigned int pin;
 	ecPinmap(pinName, &port, &pin);
+
 	TIM_TypeDef *TIMx;
 	int chN;
 	PWM_pinmap(pinName, &TIMx, &chN);
 
 // 1. Check the duty ratio range from 0.0 to 1.0
-	if (duty < 0.0f)  // if duty < 0.0f  -> duty = 0.0f;
-		duty = 0.0f;
-
-	if (duty > 1.0f)  // if duty > 1.0f  -> duty = 1.0f;
-		duty = 1.0f;
+	if(duty < 0.0f)  duty = 0.0f;		// if duty < 0.0f  -> duty = 0.0f;
+	if(duty > 1.0f)  duty = 1.0f;		// if duty > 1.0f  -> duty = 1.0f;
 
 // 2. Duty ratio -> CCR counts.  Assume PWM mode 1 :
-	uint32_t CCvalue = (uint32_t)((TIMx->ARR + 1)* duty);	// (ARR+1) * duty
+	uint32_t CCvalue =
+        (uint32_t)(((uint64_t)TIMx->ARR + 1ULL) * duty);
 	
-	if(chN == 1)      
-	 TIMx->CCR1 = CCvalue; 	//set channel
-	else if(chN == 2) 
-	 TIMx->CCR2 = CCvalue; 
-	else if(chN == 3)
-	 TIMx->CCR3 = CCvalue;
-	else if(chN == 4)
-	 TIMx->CCR4 = CCvalue;
-	// REPEAT for CHn= 3, 4
+	if(chN == 1)      { TIMx->CCR1 = CCvalue; }	//set channel
+	else if(chN == 2) { TIMx->CCR2 = CCvalue; }
+	else if(chN == 3) { TIMx->CCR3 = CCvalue; }
+	else if(chN == 4) { TIMx->CCR4 = CCvalue; }
 }
 
 

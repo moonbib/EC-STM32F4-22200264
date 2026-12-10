@@ -1,21 +1,16 @@
 /*----------------------------------------------------------------\
-Author           : [Jueon Moon]
-Modified         : 10-29-2026
-Description      : [using timer]
+@ Embedded Controller by Young-Keun Kim - Handong Global University
+Author           : [Yejun Lee]
+Created          : 05-03-2021
+Modified         : 10-29-2026 
+Language/ver     : C++ in VS Code
+
+Description      : Timer Counter and Update Interrupt Configuration for STM32F411.
+				   Supports millisecond(ms) and microsecond(us) timer periods 
+				   using PSC and ARR registers.
 /----------------------------------------------------------------*/
 
 #include "ecTIM2.h"
-
-////////////////////////////////////////////////////////////////
-/*						EXERCISE                             */
-////////////////////////////////////////////////////////////////
-/*
-// Search for [YOUR CODE GOES HERE !!!!]  and fill in the code.
-// Exercises are in these functions.
-void TIM_init(TIM_TypeDef* TIMx, uint32_t msec); 
-void TIM_init_us(TIM_TypeDef* TIMx, uint32_t usec); 
-void TIM_period_us(TIM_TypeDef* TIMx, uint32_t usec);
-*/
 
 
 //////////////////////////////////////////////
@@ -61,12 +56,9 @@ void TIM_UI_disable(TIM_TypeDef* TIMx){
 	TIMx->DIER &= ~(TIM_DIER_UIE);					
 }
 
-//read flag, check update
 uint32_t is_UIF(TIM_TypeDef *TIMx){
 	return TIMx->SR & TIM_SR_UIF;
 }
-
-//clear event flag 
 void clear_UIF(TIM_TypeDef *TIMx){
 	TIMx->SR &= ~TIM_SR_UIF;
 }
@@ -86,11 +78,11 @@ void TIM_init(TIM_TypeDef* TIMx, uint32_t msec){
 	TIM_clock_enable(TIMx);
 
 // 2. Set CNT period
-	TIM_period_ms(TIMx, msec); 			
+	TIM_period(TIMx, msec); 			
 
 // 3. COUNTER Direction
 	// Up-Counter	
-	TIMx->CR1 &= ~TIM_CR1_DIR;	
+	TIMx->CR1 &= ~TIM_CR1_DIR;
 	
 	// Down-Counter
 	//TIMx->CR1 |= TIM_CR1_DIR;
@@ -105,18 +97,16 @@ void TIM_init(TIM_TypeDef* TIMx, uint32_t msec){
 void TIM_init_us(TIM_TypeDef* TIMx, uint32_t usec){ 
 // 1. Enable Timer CLOCK
 	TIM_clock_enable(TIMx);
+
 // 2. Set CNT period
 	TIM_period_us(TIMx, usec); 
 
 // 3. CNT Direction
-// Up-Counter	
-	TIMx->CR1 &= ~TIM_CR1_DIR;	
-	
-// Down-Counter
-	//TIMx->CR1 |= TIM_CR1_DIR;
+	TIMx->CR1 &= ~TIM_CR1_DIR;
+
 
 // 4. Enable Timer Counter
-	TIMx->CR1 |= TIM_CR1_CEN;		
+	TIMx->CR1 |= TIM_CR1_CEN;
 }
 
 
@@ -137,27 +127,11 @@ void TIM_period(TIM_TypeDef* TIMx, uint32_t msec){
 	TIMx->ARR = ARRval - 1;
 }
 
-void TIM_period_ms(TIM_TypeDef* TIMx, uint32_t msec){
-
-	uint32_t Sys_CLK = EC_SYSCLK;					// 84MHz (PLL) or 16MHz (HSI)
-
-	// Counter Frequency (f_cnt) 
-	uint32_t f_cnt   =  10000UL;					// 16-bit CNT: f_cnt=10kHz (default)
-	
-	// Prescaler Value
-	uint32_t PSCval = Sys_CLK / f_cnt;				// 84MHz -> 10 kHz (PSC=8400)
-	TIMx->PSC = PSCval - 1;
-
-	// Reload Value (ARR) for msec unit
-	uint32_t ARRval = (f_cnt / 1000UL) * msec;		// Reload values needed for msec 	
-	TIMx->ARR = ARRval - 1;
-}
 
 // Limits    : 16-bit ARR -> f_cnt =  1 MHz, usec= 1 to 65,530 usec (ARR < 0xFFFF)
 void TIM_period_us(TIM_TypeDef* TIMx, uint32_t usec){
 
 	uint32_t Sys_CLK = EC_SYSCLK;					// 84MHz (PLL) or 16MHz (HSI)
-	//uint32_t ARRval=0;
 
 	// Counter Frequency (f_cnt) 
 	uint32_t f_cnt   =  1000000UL;					// 16-bit CNT: f_cnt=1MHz (default)
@@ -167,13 +141,13 @@ void TIM_period_us(TIM_TypeDef* TIMx, uint32_t usec){
 	TIMx->PSC = PSCval - 1;
 
 	// Reload Value (ARR) for msec unit
-	uint32_t ARRval = (f_cnt / 1000000UL) * usec;			
+	uint32_t ARRval = (f_cnt / 1000000UL) * usec;
 	TIMx->ARR = ARRval - 1;
 }
 
 
 
-//provide clock -> timer 
+
 void TIM_clock_enable(TIM_TypeDef* TIMx){ 
 	if(TIMx ==TIM1) RCC->APB2ENR |= RCC_APB2ENR_TIM1EN;
 	else if(TIMx ==TIM2) RCC->APB1ENR |= RCC_APB1ENR_TIM2EN;
@@ -186,7 +160,7 @@ void TIM_clock_enable(TIM_TypeDef* TIMx){
 }
 
 
-//return Interrupt number
+
 uint32_t get_TIM_IRQn(TIM_TypeDef* TIMx){
 	uint32_t IRQn_reg = 0x00000000;
 	if(TIMx == TIM1)       IRQn_reg = TIM1_UP_TIM10_IRQn;

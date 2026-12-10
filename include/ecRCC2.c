@@ -1,7 +1,10 @@
 /*----------------------------------------------------------------\
 @ Embedded Controller by Young-Keun Kim - Handong Global University
-Author           : [ Jueon Moon]
-Modified         : [10.10.2026]
+Author           : [Yejun Lee]
+Created          : 05-03-2021
+Modified         : 22-09-2026 
+Language/ver     : C++ in VS Code
+
 Description      : System Clock Library. Distributed to Students for LAB_GPIO
 /----------------------------------------------------------------*/
 
@@ -11,12 +14,12 @@ volatile int EC_SYSCLK=16000000;
 
 void RCC_HSI_init() {
 // Enable High Speed Internal Clock (HSI = 16 MHz)
-  	RCC->CR |= ((uint32_t)RCC_CR_HSION);
-	//RCC->CR |= 0x00000001U;
+  //RCC->CR |= ((uint32_t)RCC_CR_HSION);
+	RCC->CR |= 0x00000001U;
 	
   // wait until HSI is ready
-  	while ( (RCC->CR & (uint32_t) RCC_CR_HSIRDY) == 0 ) {;}
-	//while ( (RCC->CR & 0x00000002U) == 0 ) {;}	//while 무한문, 1이 아니면 넘어가지 못함
+  //while ( (RCC->CR & (uint32_t) RCC_CR_HSIRDY) == 0 ) {;}
+	while ( (RCC->CR & 0x00000002U) == 0 ) {;}
 	
   // Select HSI as system clock source 
   	RCC->CFGR &= (uint32_t)(~RCC_CFGR_SW); 								// not essential
@@ -24,11 +27,26 @@ void RCC_HSI_init() {
 
 	// Wait till HSI is used as system clock source
   	while ((RCC->CFGR & (uint32_t)RCC_CFGR_SWS) != 0 ) {;}  
-	//while ((RCC->CFRG ... ))
 
 	EC_SYSCLK=16000000;	
 }
 
+void RCC_HSE_init(){
+	// Enable High Speed External Clock (HSE = 8 MHz)
+	RCC->CR |= ((uint32_t)RCC_CR_HSEON);	
+	
+	// wait until HSE is ready
+	while ( (RCC->CR & (uint32_t)RCC_CR_HSERDY) == 0) {;}
+
+	// Select HSE as system clock source
+	RCC->CFGR &= (uint32_t)(~RCC_CFGR_SW);
+	RCC->CFGR |= (uint32_t)RCC_CFGR_SW_HSE;
+
+	// Wait until HSE is used as system clock source
+	while ((RCC->CFGR & (uint32_t)RCC_CFGR_SWS) != RCC_CFGR_SWS_HSE ) {;}
+
+	EC_SYSCLK = 8000000;
+}
 
 void RCC_PLL_init() {	
 	// To correctly read data from FLASH memory, the number of wait states (LATENCY)
@@ -58,7 +76,8 @@ void RCC_PLL_init() {
 	
 	// Enable PLL after configuration
 	RCC->CR   |= RCC_CR_PLLON; 
-	while((RCC->CR & RCC_CR_PLLRDY) == 0);
+	while ((RCC->CR & RCC_CR_PLLRDY) == 0);
+	// while((RCC->CR & RCC_CR_PLLRDY)>>25 != 0);
 	
 	// Select PLL as system clock
 	RCC->CFGR &= ~RCC_CFGR_SW;
@@ -77,17 +96,10 @@ void RCC_PLL_init() {
 	EC_SYSCLK=84000000;
 }
 
-
-	// Exercise!!
-void RCC_HSE_init(){	
-
-}
-
-
 void delay_ms_HSI(uint32_t ms) {
 	//uint32_t EC_SYSCLK=16000000;
 	volatile uint32_t cnt = ((uint32_t)EC_SYSCLK / (1000UL * 6)) * ms;
-	while (cnt > 0) cnt--;		//delay를 주는데, 내가 원하는 시간까지 돌린다!, 나중에 개선방안을 주신데 
+	while (cnt > 0) cnt--;
 }
 
 void RCC_GPIOA_enable()
@@ -108,27 +120,33 @@ void RCC_GPIOC_enable()
 	RCC->AHB1ENR |= RCC_AHB1ENR_GPIOCEN;
 }
 
-void RCC_GPIOD_enable()
-{
-	// RCC Peripheral Clock Enable Register
-	RCC->AHB1ENR |= RCC_AHB1ENR_GPIODEN;
-}
-
-void RCC_GPIOE_enable()
-{
-	// RCC Peripheral Clock Enable Register
-	RCC->AHB1ENR |= RCC_AHB1ENR_GPIOEEN;
-}
 
 
 /*---------------------------------------------------------------- 
                     [EXERCISE]
 ---------------------------------------------------------------- */
 
-// void RCC_GPIOD_enable(void){
-// 	// RCC Peripheral Clock Enable Register
-// 	// [YOUR CODE GOES HERE !!!!!]
-//}
+void RCC_GPIOD_enable(void){
+	// RCC Peripheral Clock Enable Register
+	RCC->AHB1ENR |= RCC_AHB1ENR_GPIODEN;
+}
 
-// void RCC_GPIOE_enable(void){};
+void RCC_GPIOE_enable(void){
+		// RCC Peripheral Clock Enable Register
+	RCC->AHB1ENR |= RCC_AHB1ENR_GPIOEEN;
+}
+
 // void RCC_GPIO_enable(GPIO_TypeDef * GPIOx){}
+void RCC_GPIO_enable(GPIO_TypeDef *Port){
+
+	if (Port == GPIOA)
+		RCC_GPIOA_enable();
+	if (Port == GPIOB)
+		RCC_GPIOB_enable();
+	if (Port == GPIOC)
+		RCC_GPIOC_enable();
+	if (Port == GPIOD)
+		RCC_GPIOD_enable();
+	if (Port == GPIOE)
+		RCC_GPIOE_enable();	
+}

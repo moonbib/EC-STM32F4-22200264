@@ -1,8 +1,11 @@
 /*----------------------------------------------------------------\
 @ Embedded Controller by Young-Keun Kim - Handong Global University
-Author           : [ Jueon Moon ]
-Modified         : 09-30-2026 
-Description      : [handle external inturrupt]
+Author           : [Yejun Lee]
+Created          : 05-03-2021
+Modified         : 30-09-2026
+Language/ver     : C++ in VS Code
+
+Description      : External Interrupt (EXTI) configuration and control
 /----------------------------------------------------------------*/
 
 #ifndef __EC_EXTI2_H
@@ -11,13 +14,9 @@ Description      : [handle external inturrupt]
 #include "stm32f411xe.h"
 #include "ecPinNames.h"
 
-#define FALL 0
-#define RISE 1
-#define BOTH 2
-
-extern volatile uint32_t cnt;
-extern volatile uint32_t lastTick;
-extern volatile uint8_t running;
+#define FALL (int)(0)
+#define RISE (int)(1)
+#define BOTH (int)(2)
 
 #ifdef __cplusplus
  extern "C" {
@@ -28,8 +27,8 @@ void EXTI_enable(PinName_t pinName);
 void EXTI_disable(PinName_t pinName);
 uint32_t is_pending_EXTI(PinName_t pinName);
 void clear_pending_EXTI(PinName_t pinName);
-void EXTI_input_initialize(PinName_t pinName, uint32_t pupd, uint32_t trig_type, uint32_t priority);
-void digital_counter(void);
+
+void led_toggle(PinName_t pinName);
 
 #ifdef __cplusplus
 }

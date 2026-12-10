@@ -1,8 +1,8 @@
 /*----------------------------------------------------------------\
 @ Embedded Controller by Young-Keun Kim - Handong Global University
-Author           : [ Jueon Moon ]
+Author           : [Yejun Lee]
 Created          : 05-03-2021
-Modified         : 09-14-2026 
+Modified         : 16-09-2026 
 Language/ver     : C++ in VS Code
 
 Description      : GPIO Library. Distributed to Students for LAB_GPIO
@@ -15,42 +15,37 @@ Description      : GPIO Library. Distributed to Students for LAB_GPIO
 #include "ecRCC2.h"
 #include "ecPinNames.h"
 
+// GPIO MODE
 #define INPUT  0x00
 #define OUTPUT 0x01
 #define AF     0x02
 #define ANALOG 0x03
 
-#define HIGH 1
-#define LOW  0
+#define HIGH (int)(1)
+#define LOW  (int)(0)
 
-#define LED_PIN 	PA_5
-#define BUTTON_PIN  PC_13
+// #define LED_PIN 	PA_5
+// #define BUTTON_PIN  PC_13
 
 /*---------------------------------------------------------------- 
                     [EXERCISE]
 ---------------------------------------------------------------- */
 // ADD MORE  MACRO related to GPIO 
 // PU, PD, NO_PUPD, PUSH_PULL, LOW, MEDIUM, etc
-#define EC_PU 1
-#define EC_PD 0
-
 // GPIO Pull-Up / Pull-Down
-#define NO_PUPD     0x00
-#define PULL_UP     0x01
-#define PULL_DOWN   0x02
-#define RESERVED    0x03
-
+#define NO_PUPD         0x00
+#define PU              0x01
+#define PD              0x02
 
 // GPIO Output Type
-#define PUSH_PULL   0x00
-#define OPEN_DRAIN  0x01
+#define PUSH_PULL       0x00
+#define OPEN_DRAIN      0x01
 
 // GPIO Output Speed
-#define LOW_SPEED   0x00
-#define MID_SPEED   0x01
-#define FAST_SPEED  0x02
-#define HIGH_SPEED  0x03
-
+#define LOW_SPEED       0x00
+#define MEDIUM_SPEED    0x01
+#define FAST_SPEED      0x02
+#define HIGH_SPEED      0x03
 
 
 #ifdef __cplusplus
@@ -70,18 +65,16 @@ void pinMode(PinName_t pin, uint32_t mode);
 void digitalWrite(PinName_t pin, uint32_t value);
 uint32_t  digitalRead(PinName_t pin);
 
-void GPIO_init_MD(PinName_t pinName, uint32_t mode, int pupd, int type, int speed);
-
+// LAB: GPIO 7-segment
+// FND for JKIT board 
 extern int numberFND[12][8];
 void FND_init(PinName_t *pinFND);
 void FND_select_init(PinName_t *selectFND);
 void FND_display(uint8_t num);
 void FND_select(uint8_t digit);
-void FND_tensdigit(uint8_t select1, uint8_t select2, uint8_t num1, uint8_t num2);
-void led_toggle(PinName_t pinName);
-void FND_onedigit(uint8_t select1, uint8_t num1);
 
 
+ 
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

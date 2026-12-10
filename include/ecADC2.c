@@ -1,6 +1,10 @@
 /*----------------------------------------------------------------
-Author           : Jueon Moon
+@ Embedded Controller by Young-Keun Kim - Handong Global University
+Author           : Yejun Lee
+Created          : 10-22-2026
 Modified         : 10-22-2026
+Language/ver     : C in VS Code
+
 Description      : ADC library (Nucleo-F411RE), regular and injected groups.
                    See ecADC2.h for the usage patterns.
 ----------------------------------------------------------------*/
@@ -20,11 +24,13 @@ void ADC_init(PinName_t pinName){
 
 // 1. GPIO as ANALOG, no pull-up / pull-down
 	GPIO_init(pinName, ANALOG);				// ANALOG = 3
-	GPIO_pupd(pinName, LOW);
+	GPIO_pupd(pinName, NO_PUPD);
 
 // 2. ADC clock, prescaler, resolution
 	RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;
-	ADC->CCR     &= ~ADC_CCR_ADCPRE;		// 00 : PCLK2 / 2 = 42 MHz
+	ADC->CCR     &= ~ADC_CCR_ADCPRE;     // Clear prescaler bits
+	ADC->CCR     |= ADC_CCR_ADCPRE_0;   // 01 : PCLK2 / 4 = 21 MHz
+	// ADC->CCR     &= ~ADC_CCR_ADCPRE;		// 00 : PCLK2 / 2 = 42 MHz
 	ADC1->CR1    &= ~ADC_CR1_RES;			// 00 : 12-bit
 
 // 3. Channel sampling time : 84 ADC cycles = 2 usec at 42 MHz
@@ -123,11 +129,13 @@ void JADC_init(PinName_t pinName){
 
 // 1. GPIO as ANALOG, no pull-up / pull-down
 	GPIO_init(pinName, ANALOG);
-	GPIO_pupd(pinName, LOW);
+	GPIO_pupd(pinName, NO_PUPD);
 
 // 2. ADC clock, prescaler, resolution, alignment
 	RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;
-	ADC->CCR     &= ~ADC_CCR_ADCPRE;		// 00 : PCLK2 / 2 = 42 MHz
+	ADC->CCR     &= ~ADC_CCR_ADCPRE;     // Clear prescaler bits
+	ADC->CCR     |= ADC_CCR_ADCPRE_0;   // 01 : PCLK2 / 4 = 21 MHz
+	// ADC->CCR     &= ~ADC_CCR_ADCPRE;		// 00 : PCLK2 / 2 = 42 MHz
 	ADC1->CR1    &= ~ADC_CR1_RES;			// 00 : 12-bit
 	ADC1->CR2    &= ~ADC_CR2_ALIGN;			// 0  : right alignment
 

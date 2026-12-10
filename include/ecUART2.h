@@ -1,8 +1,12 @@
 /*----------------------------------------------------------------\
-Author           : [ Jueon Moon]
-Modified         : 10-17-2026 
+@ Embedded Controller by Young-Keun Kim - Handong Global University
+Author           : [Yejun Lee]
+Created          : 10-08-2025
+Modified         : 10-08-2026 
 Language/ver     : C in VS Code
-Description      : USART2  library  
+
+Description      : Register-level USART interface for STM32F411, declaring
+                   initialization, baud-rate, GPIO pin, TX/RX, and status APIs. 
 /----------------------------------------------------------------*/
 
 #ifndef __EC_USART2_STUDENT_H
@@ -13,7 +17,6 @@ Description      : USART2  library
 #include "stm32f411xe.h"
 #include "ecGPIO2.h"
 #include "ecRCC2.h"
-#include "ecSTM32F4v2.h"
 
 
 #define POL 0
@@ -83,12 +86,9 @@ uint8_t USART_read(USART_TypeDef * USARTx);
 uint32_t is_USART_RXNE(USART_TypeDef * USARTx);
 void USART_delay(uint32_t us);  
 
-// Bluetooth LAB control
-void UART_control_init(PinName_t ledPin, uint32_t totalSteps);
-void UART_control_task(void);
-// Called from USART interrupt handlers
-void receive_irq(USART_TypeDef *uart, uint8_t source);								
-void UART_middle_c(void);
-
+								
 
 #endif // __EC_USART2_STUDENT_H
+
+
+

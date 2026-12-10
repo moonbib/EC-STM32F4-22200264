@@ -1,7 +1,11 @@
 /*----------------------------------------------------------------\
-Author           : [Jueon Moon]
-Modified         : 10-29-2026
-Description      : [using timer]
+@ Embedded Controller by Young-Keun Kim - Handong Global University
+Author           : [Yejun Lee]
+Created          : 05-03-2021
+Modified         : 10-29-2026 
+Language/ver     : C++ in VS Code
+
+Description      : [Write description here!!]
 /----------------------------------------------------------------*/
 
 #ifndef __EC_TIM2_H
@@ -45,7 +49,6 @@ void TIM_init_us(TIM_TypeDef *TIMx, uint32_t usec);
 
 // Timer Counter Period Config
 void TIM_period(TIM_TypeDef* TIMx, uint32_t msec);		
-void TIM_period_ms(TIM_TypeDef* TIMx, uint32_t msec);
 void TIM_period_us(TIM_TypeDef* TIMx, uint32_t usec);  	
 
 // Timer Counter Auxiliary Functions
