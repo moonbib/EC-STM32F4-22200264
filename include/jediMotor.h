@@ -21,8 +21,7 @@ Description      : Jedi Simulator - Vibration Motor Library
 #include <stdbool.h>
 
 // Pin Definitions
-#define MOTOR_PWM_PIN           PA_6
-#define MOTOR_DIR_PIN           PB_5
+#define MOTOR_PWM_PIN           PB_6
 #define MOTOR_SLEEP_PIN         PB_4
 
 // PWM Parameters

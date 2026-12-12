@@ -2,7 +2,7 @@
 @ Embedded Controller by Young-Keun Kim - Handong Global University
 Author           : [Yejun Lee, Jueon Moon]
 Created          : 07-12-2026
-Modified         : 07-12-2026
+Modified         : 12-12-2026
 Language/ver     : C in VS Code
 
 Description      : Jedi Simulator - Common Definitions
@@ -26,7 +26,8 @@ typedef enum
     MODE_PLAY,
     MODE_DETECTION,
     MODE_BATTLE,
-    MODE_CLEAR
+    MODE_CLEAR,
+    MODE_DEFEAT       // GAME OVER; numeric value 6
 
 } Mode_t;
 
@@ -40,7 +41,9 @@ typedef enum
 } Attack_t;
 
 // Game Parameters //
-#define MAX_HP              10000
+#define MAX_HP              10000  // Enemy HP
+#define PLAYER_MAX_HP       10000
+#define PLAYER_HIT_DAMAGE   1000
 
 #define WEAK_DAMAGE         1000
 #define STRONG_DAMAGE       2000

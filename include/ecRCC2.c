@@ -75,25 +75,25 @@ void RCC_PLL_init() {
 	
 	
 	// Enable PLL after configuration
-	RCC->CR   |= RCC_CR_PLLON; 
+	RCC->CR |= RCC_CR_PLLON;
+
 	while ((RCC->CR & RCC_CR_PLLRDY) == 0);
-	// while((RCC->CR & RCC_CR_PLLRDY)>>25 != 0);
-	
+
+	// Configure bus prescalers
+	RCC->CFGR &= ~RCC_CFGR_HPRE;
+
+	RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_PPRE1) | RCC_CFGR_PPRE1_2;
+
+	RCC->CFGR &= ~RCC_CFGR_PPRE2;
+
 	// Select PLL as system clock
 	RCC->CFGR &= ~RCC_CFGR_SW;
 	RCC->CFGR |= RCC_CFGR_SW_PLL;
-	
-	// Wait until System Clock has been selected
-	while ((RCC->CFGR & RCC_CFGR_SWS) != 8UL);
-	
-	// The maximum frequency of the AHB and APB2 is 100MHz,
-	// The maximum frequency of the APB1 is 50 MHz.
-	RCC->CFGR &= ~RCC_CFGR_HPRE;  		// AHB prescaler = 1; SYSCLK not divided (84MHz)
-	RCC->CFGR &= ~RCC_CFGR_PPRE1; 		// APB high-speed prescaler (APB1) = 2, HCLK divided by 2 (42MHz)
-	RCC->CFGR |=  RCC_CFGR_PPRE1_2;
-	RCC->CFGR &= ~RCC_CFGR_PPRE2; 		// APB high-speed prescaler (APB2) = 1, HCLK not divided	(84MHz)
-	
-	EC_SYSCLK=84000000;
+
+	// Wait until PLL is selected
+	while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL);
+
+	EC_SYSCLK = 84000000;
 }
 
 void delay_ms_HSI(uint32_t ms) {

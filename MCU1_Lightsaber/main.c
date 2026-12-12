@@ -11,7 +11,7 @@ Description      : Jedi Simulator - MCU1 Lightsaber Controller
                    LED effects, vibration, sound, and MCU communication.
 /----------------------------------------------------------------*/
 
-#include "ecSTM32F4v2.h"
+#include "jediSTM32F4.h"
 
 // Communication Parameters
 #define STATE_TX_PERIOD        200

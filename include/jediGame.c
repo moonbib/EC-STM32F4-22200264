@@ -2,7 +2,7 @@
 @ Embedded Controller by Young-Keun Kim - Handong Global University
 Author           : [Yejun Lee, Jueon Moon]
 Created          : 07-12-2026
-Modified         : 07-12-2026
+Modified         : 12-12-2026
 Language/ver     : C in VS Code
 
 Description      : Jedi Simulator - Game Control Library
@@ -12,15 +12,17 @@ Description      : Jedi Simulator - Game Control Library
 /----------------------------------------------------------------*/
 
 #include "jediGame.h"
+#include "jediUltrasonic.h"
+#include <math.h>
 
 // Global Variables
 static Mode_t gameMode = MODE_OFF;
 
 static bool powerState = false;
-static bool gripState = false;
-
-static bool enemyArmed = true;
+static bool waitForRelease = false;
 static uint8_t detectCount = 0;
+static bool hitArmed = true;
+static uint32_t lastHitTime = 0;
 
 static uint32_t modeStartTime = 0;
 static uint32_t battleStartTime = 0;
@@ -32,6 +34,10 @@ static GameStats_t gameStats;
 static void Game_resetRound(void)
 {
     gameStats.enemyHP = MAX_HP;
+    gameStats.playerHP = PLAYER_MAX_HP;
+    gameStats.playerHits = 0;
+    hitArmed = true;
+    lastHitTime = msTicks - PLAYER_HIT_COOLDOWN;
     gameStats.weakHits = 0;
     gameStats.strongHits = 0;
     gameStats.battleTime = 0;
@@ -60,9 +66,7 @@ void Game_init(void)
     gameMode = MODE_OFF;
 
     powerState = false;
-    gripState = false;
-
-    enemyArmed = true;
+    waitForRelease = false;
     detectCount = 0;
 
     modeStartTime = msTicks;
@@ -71,59 +75,33 @@ void Game_init(void)
 }
 
 
-// Update Power State
-void Game_setPower(bool power)
+// Apply power and grip together to avoid intermediate mode changes.
+void Game_setInputs(bool power, bool grip)
 {
-    if (powerState == power)
-        return;
-
     powerState = power;
 
-    // Turn off the system
-    if (!powerState)
+    // Once activated, grip release cannot cancel an encounter.
+    if (gameMode >= MODE_PLAY && gameMode <= MODE_DEFEAT)
     {
-        Game_resetRound();
-
-        enemyArmed = true;
-
-        Game_setMode(MODE_OFF);
-    }
-
-    // Turn on the system
-    else
-    {
-        if (gripState)
-            Game_setMode(MODE_PLAY);
-        else
-            Game_setMode(MODE_READY);
-    }
-}
-
-
-// Update Grip State
-void Game_setGrip(bool grip)
-{
-    if (gripState == grip)
+        if (!power)
+        {
+            Game_resetRound();
+            waitForRelease = grip;
+            Game_setMode(MODE_OFF);
+        }
         return;
+    }
 
-    gripState = grip;
-
-    // Ignore mode changes while powered off
-    if (!powerState)
+    // After shutdown while gripping, release before rearming.
+    if (waitForRelease)
+    {
+        if (!grip && !power) waitForRelease = false;
         return;
-
-    // Cancel the current round on grip release
-    if (!gripState)
-    {
-        Game_resetRound();
-        Game_setMode(MODE_READY);
     }
 
-    // Enter play mode when the lightsaber is gripped
-    else if (gameMode == MODE_READY)
-    {
-        Game_setMode(MODE_PLAY);
-    }
+    if (!grip) Game_setMode(MODE_OFF);
+    else if (!power) Game_setMode(MODE_READY);
+    else Game_setMode(MODE_PLAY);
 }
 
 
@@ -135,24 +113,12 @@ void Game_onDistance(float distance, bool valid)
         return;
 
     // Reject invalid distance measurements
-    if (!valid || !(distance > 0.0f))
+    if (!valid || !isfinite(distance) ||
+        distance < ULTRASONIC_MIN_DIST || distance > ULTRASONIC_MAX_DIST)
     {
         detectCount = 0;
         return;
     }
-
-    // Rearm enemy detection after the object moves away
-    if (distance > ENEMY_RESET_DISTANCE)
-    {
-        enemyArmed = true;
-        detectCount = 0;
-
-        return;
-    }
-
-    // Wait until enemy detection is rearmed
-    if (!enemyArmed)
-        return;
 
     // Check consecutive close-range measurements
     if (distance <= ENEMY_DETECT_DISTANCE)
@@ -168,8 +134,6 @@ void Game_onDistance(float distance, bool valid)
     // Start a new encounter
     if (detectCount >= ENEMY_DETECT_COUNT)
     {
-        enemyArmed = false;
-
         Game_resetRound();
         Game_setMode(MODE_DETECTION);
     }
@@ -184,7 +148,7 @@ uint32_t Game_attack(Attack_t attack)
 
     // Accept attacks only during battle
     if (gameMode != MODE_BATTLE ||
-        !powerState || !gripState)
+        !powerState)
     {
         return 0;
     }
@@ -227,7 +191,46 @@ uint32_t Game_attack(Attack_t attack)
         Game_setMode(MODE_CLEAR);
     }
 
-    // Return nominal attack damage
+    // Return actual HP decrease (including the final hit).
+    return actualDamage;
+}
+
+
+// Player Damage: valid close-range contact during battle only.
+uint32_t Game_takeHit(float distance, bool valid)
+{
+    if (gameMode != MODE_BATTLE || !powerState)
+        return 0;
+
+    // Invalid echoes (including <2 cm) cannot cause damage or rearm.
+    if (!valid || !isfinite(distance) ||
+        distance < ULTRASONIC_MIN_DIST || distance > ULTRASONIC_MAX_DIST)
+        return 0;
+
+    // A new approach requires a valid retreat beyond 6 cm.
+    if (distance > PLAYER_REARM_DISTANCE)
+    {
+        hitArmed = true;
+        return 0;
+    }
+
+    if (!hitArmed || distance > PLAYER_HIT_DISTANCE ||
+        (uint32_t)(msTicks - lastHitTime) < PLAYER_HIT_COOLDOWN)
+        return 0;
+
+    hitArmed = false;
+    lastHitTime = msTicks;
+    uint32_t damage = PLAYER_HIT_DAMAGE;
+    if (damage > gameStats.playerHP)
+        damage = gameStats.playerHP;
+    gameStats.playerHP -= damage;
+    gameStats.playerHits++;
+
+    if (gameStats.playerHP == 0)
+    {
+        gameStats.battleTime = msTicks - battleStartTime;
+        Game_setMode(MODE_DEFEAT);
+    }
     return damage;
 }
 
@@ -253,6 +256,8 @@ void Game_update(void)
                 >= DETECTION_TIME)
             {
                 battleStartTime = currentTime;
+                hitArmed = true;
+                lastHitTime = currentTime - PLAYER_HIT_COOLDOWN;
 
                 Game_setMode(MODE_BATTLE);
             }
@@ -281,10 +286,14 @@ void Game_update(void)
             break;
 
 
+        case MODE_DEFEAT:
+
+            // Latch GAME OVER until the power button is turned off.
+            break;
+
         default:
 
-            Game_setPower(false);
-            Game_setMode(MODE_OFF);
+            Game_init();
             break;
     }
 }
@@ -301,6 +310,12 @@ Mode_t Game_getMode(void)
 uint32_t Game_getHP(void)
 {
     return gameStats.enemyHP;
+}
+
+
+uint32_t Game_getPlayerHP(void)
+{
+    return gameStats.playerHP;
 }
 
 
@@ -341,6 +356,10 @@ const char *Game_getModeName(void)
 
         case MODE_CLEAR:
             return "CLEAR";
+
+        case MODE_DEFEAT:
+
+            return "DEFEAT";
 
         default:
             return "OFF";

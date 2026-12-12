@@ -22,8 +22,8 @@ Description      : Jedi Simulator - FSR Sensor Library
 
 // Definitions
 #define JEDI_FSR_PIN          PA_0
-#define FSR_GRIP_THRESHOLD    2000
-#define FSR_RELEASE_THRESHOLD 1500
+#define FSR_GRIP_THRESHOLD    1000
+#define FSR_RELEASE_THRESHOLD 800
 
 // Function Prototypes
 void FSR_init(void);

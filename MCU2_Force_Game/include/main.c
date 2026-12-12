@@ -12,7 +12,7 @@ Description      : Jedi Simulator - MCU2 Game Controller
                    and Bluetooth terminal communication.
 /----------------------------------------------------------------*/
 
-#include "../Final/include_Final/ecSTM32F4v2.h"
+#include "jediSTM32F4.h"
 
 // Communication Parameters
 #define LINK_TIMEOUT    750
@@ -81,7 +81,7 @@ static void setup(void)
     MCU_init();
 
     // Initialize USB debug communication
-    USART_init(USART2, PA_2, PA_3, 115200);
+    USART_init(USART2, PA_2, PA_3, 9600);
 
     USART2->CR1 &= ~(USART_CR1_RXNEIE | USART_CR1_RE);
 

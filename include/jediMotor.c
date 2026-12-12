@@ -29,12 +29,6 @@ void Motor_init(void)
     GPIO_mode(MOTOR_SLEEP_PIN, OUTPUT);
     GPIO_otype(MOTOR_SLEEP_PIN, PUSH_PULL);
 
-    // Configure direction pin
-    GPIO_init(MOTOR_DIR_PIN, INPUT);
-    GPIO_write(MOTOR_DIR_PIN, LOW);
-    GPIO_mode(MOTOR_DIR_PIN, OUTPUT);
-    GPIO_otype(MOTOR_DIR_PIN, PUSH_PULL);
-
     // Initialize PWM: TIM3 Channel 1, 20 kHz
     PWM_init_us(MOTOR_PWM_PIN, MOTOR_PWM_PERIOD);
 
@@ -74,9 +68,6 @@ void Motor_start(float duty, uint32_t duration)
     if (duty > 1.0f)
         duty = 1.0f;
 
-    // Set forward direction
-    GPIO_write(MOTOR_DIR_PIN, LOW);
-
     // Set PWM duty ratio
     PWM_duty(MOTOR_PWM_PIN, duty);
 
@@ -94,8 +85,6 @@ void Motor_stop(void)
 {
     // Disable motor drive
     PWM_duty(MOTOR_PWM_PIN, 0.0f);
-    GPIO_write(MOTOR_DIR_PIN, LOW);
-
     // Reset motor state
     motorRunning = false;
     motorDuration = 0;

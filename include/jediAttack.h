@@ -22,9 +22,9 @@ Description      : Jedi Simulator - Attack Detection Library
 #include <math.h>
 
 // Attack Thresholds
-#define ATTACK_START_THRESHOLD     100.0f
+#define ATTACK_START_THRESHOLD     400.0f
 #define ATTACK_END_THRESHOLD        60.0f
-#define ATTACK_STRONG_THRESHOLD    250.0f
+#define ATTACK_STRONG_THRESHOLD    700.0f
 
 // Attack Parameters
 #define ATTACK_REST_SAMPLES         3

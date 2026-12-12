@@ -2,7 +2,7 @@
 @ Embedded Controller by Young-Keun Kim - Handong Global University
 Author           : [Yejun Lee, Jueon Moon]
 Created          : 07-12-2026
-Modified         : 07-12-2026
+Modified         : 12-12-2026
 Language/ver     : C in VS Code
 
 Description      : Jedi Simulator - WS2812 LED Library
@@ -14,15 +14,15 @@ Description      : Jedi Simulator - WS2812 LED Library
 #include "jediWS2812.h"
 
 // DMA Definitions
-#define WS2812_DMA_ERRORS  (DMA_HISR_TEIF6  | \
-                            DMA_HISR_DMEIF6 | \
-                            DMA_HISR_FEIF6)
+#define WS2812_DMA_ERRORS  (DMA_LISR_TEIF2  | \
+                            DMA_LISR_DMEIF2 | \
+                            DMA_LISR_FEIF2)
 
-#define WS2812_DMA_CLEAR   (DMA_HIFCR_CTCIF6  | \
-                            DMA_HIFCR_CHTIF6  | \
-                            DMA_HIFCR_CTEIF6  | \
-                            DMA_HIFCR_CDMEIF6 | \
-                            DMA_HIFCR_CFEIF6)
+#define WS2812_DMA_CLEAR   (DMA_LIFCR_CTCIF2  | \
+                            DMA_LIFCR_CHTIF2  | \
+                            DMA_LIFCR_CTEIF2  | \
+                            DMA_LIFCR_CDMEIF2 | \
+                            DMA_LIFCR_CFEIF2)
 
 
 // Global Variables
@@ -46,12 +46,12 @@ static bool WS2812_disableDMA(void)
     uint32_t timeout = 100000;
 
     // Disable DMA requests
-    TIM4->DIER &= ~TIM_DIER_UDE;
+    TIM3->DIER &= ~TIM_DIER_UDE;
 
     // Disable DMA stream
-    DMA1_Stream6->CR &= ~DMA_SxCR_EN;
+    DMA1_Stream2->CR &= ~DMA_SxCR_EN;
 
-    while (DMA1_Stream6->CR & DMA_SxCR_EN)
+    while (DMA1_Stream2->CR & DMA_SxCR_EN)
     {
         if (--timeout == 0)
             return false;
@@ -67,39 +67,39 @@ bool WS2812_init(void)
     ledReady = false;
 
     // Enable TIM4 and DMA1 clocks
-    RCC->APB1ENR |= RCC_APB1ENR_TIM4EN;
+    RCC->APB1ENR |= RCC_APB1ENR_TIM3EN;
     RCC->AHB1ENR |= RCC_AHB1ENR_DMA1EN;
 
     (void)RCC->APB1ENR;
     (void)RCC->AHB1ENR;
 
     // Reset TIM4
-    RCC->APB1RSTR |= RCC_APB1RSTR_TIM4RST;
-    RCC->APB1RSTR &= ~RCC_APB1RSTR_TIM4RST;
+    RCC->APB1RSTR |= RCC_APB1RSTR_TIM3RST;
+    RCC->APB1RSTR &= ~RCC_APB1RSTR_TIM3RST;
 
     // Disable DMA before configuration
     if (!WS2812_disableDMA())
         return false;
 
     // Configure TIM4 for 800 kHz PWM
-    TIM4->PSC = WS2812_PSC;
-    TIM4->ARR = WS2812_ARR;
-    TIM4->CCR1 = 0;
+    TIM3->PSC = WS2812_PSC;
+    TIM3->ARR = WS2812_ARR;
+    TIM3->CCR2 = 0;
 
     // Configure PWM mode 1 and preload
-    TIM4->CCMR1 = TIM_CCMR1_OC1M_1 |
-                  TIM_CCMR1_OC1M_2 |
-                  TIM_CCMR1_OC1PE;
+    TIM3->CCMR1 = TIM_CCMR1_OC2M_1 |
+                  TIM_CCMR1_OC2M_2 |
+                  TIM_CCMR1_OC2PE;
 
     // Enable auto-reload preload
-    TIM4->CR1 = TIM_CR1_ARPE;
+    TIM3->CR1 = TIM_CR1_ARPE;
 
     // Enable Channel 1 output
-    TIM4->CCER = TIM_CCER_CC1E;
+    TIM3->CCER = TIM_CCER_CC2E;
 
     // Apply initial timer settings
-    TIM4->EGR = TIM_EGR_UG;
-    TIM4->SR = 0;
+    TIM3->EGR = TIM_EGR_UG;
+    TIM3->SR = 0;
 
     // Configure PB6 as TIM4_CH1, AF2
     GPIO_init(WS2812_PIN, AF);
@@ -107,12 +107,12 @@ bool WS2812_init(void)
     GPIO_ospeed(WS2812_PIN, HIGH_SPEED);
     GPIO_pupd(WS2812_PIN, NO_PUPD);
 
-    GPIOB->AFR[0] &= ~(0xFUL << (6 * 4));
-    GPIOB->AFR[0] |=  (2UL   << (6 * 4));
+    GPIOB->AFR[0] &= ~(0xFUL << (5 * 4));
+    GPIOB->AFR[0] |=  (2UL   << (5 * 4));
 
     // Configure DMA1 Stream 6, Channel 2
-    DMA1_Stream6->CR =
-        DMA_SxCR_CHSEL_1 |
+    DMA1_Stream2->CR =
+        (5U << 25) |
         DMA_SxCR_DIR_0   |
         DMA_SxCR_MINC    |
         DMA_SxCR_PSIZE_0 |
@@ -120,13 +120,13 @@ bool WS2812_init(void)
         DMA_SxCR_PL_1;
 
     // Configure direct mode
-    DMA1_Stream6->FCR = 0;
+    DMA1_Stream2->FCR = 0;
 
     // Set peripheral address
-    DMA1_Stream6->PAR = (uint32_t)&TIM4->CCR1;
+    DMA1_Stream2->PAR = (uint32_t)&TIM3->CCR2;
 
     // Clear DMA interrupt flags
-    DMA1->HIFCR = WS2812_DMA_CLEAR;
+    DMA1->LIFCR = WS2812_DMA_CLEAR;
 
     // Initialize LED variables
     dmaBusy = false;
@@ -138,7 +138,7 @@ bool WS2812_init(void)
     lastEndTime = msTicks;
 
     // Start timer with zero duty ratio
-    TIM4->CR1 |= TIM_CR1_CEN;
+    TIM3->CR1 |= TIM_CR1_CEN;
 
     ledReady = true;
 
@@ -188,11 +188,11 @@ static bool WS2812_startTransfer(uint32_t color)
     WS2812_encode(color);
 
     // Clear previous DMA flags
-    DMA1->HIFCR = WS2812_DMA_CLEAR;
+    DMA1->LIFCR = WS2812_DMA_CLEAR;
 
     // Set memory address and transfer count
-    DMA1_Stream6->M0AR = (uint32_t)pwmBuffer;
-    DMA1_Stream6->NDTR = WS2812_BUFFER_SIZE;
+    DMA1_Stream2->M0AR = (uint32_t)pwmBuffer;
+    DMA1_Stream2->NDTR = WS2812_BUFFER_SIZE;
 
     // Save transfer state
     transferStartTime = msTicks;
@@ -204,10 +204,10 @@ static bool WS2812_startTransfer(uint32_t color)
     __DMB();
 
     // Enable DMA stream
-    DMA1_Stream6->CR |= DMA_SxCR_EN;
+    DMA1_Stream2->CR |= DMA_SxCR_EN;
 
     // Enable TIM4 update DMA requests
-    TIM4->DIER |= TIM_DIER_UDE;
+    TIM3->DIER |= TIM_DIER_UDE;
 
     return true;
 }
@@ -224,12 +224,12 @@ static void WS2812_finishTransfer(bool success)
     }
 
     // Keep data output LOW
-    TIM4->CCR1 = 0;
-    TIM4->EGR = TIM_EGR_UG;
-    TIM4->SR = 0;
+    TIM3->CCR2 = 0;
+    TIM3->EGR = TIM_EGR_UG;
+    TIM3->SR = 0;
 
     // Clear DMA flags
-    DMA1->HIFCR = WS2812_DMA_CLEAR;
+    DMA1->LIFCR = WS2812_DMA_CLEAR;
 
     // Update transfer state
     dmaBusy = false;
@@ -271,13 +271,13 @@ void WS2812_update(Mode_t mode)
     // Check DMA transfer status
     if (dmaBusy)
     {
-        uint32_t status = DMA1->HISR;
+        uint32_t status = DMA1->LISR;
 
         if (status & WS2812_DMA_ERRORS)
         {
             WS2812_finishTransfer(false);
         }
-        else if (status & DMA_HISR_TCIF6)
+        else if (status & DMA_LISR_TCIF2)
         {
             WS2812_finishTransfer(true);
         }
@@ -333,6 +333,12 @@ void WS2812_update(Mode_t mode)
             else
                 color = WS2812_color(0, 0, 0);
 
+            break;
+
+        case MODE_DEFEAT:
+
+            // Solid red distinguishes defeat from the blinking alert.
+            color = WS2812_color(WS2812_BRIGHTNESS, 0, 0);
             break;
 
         default:

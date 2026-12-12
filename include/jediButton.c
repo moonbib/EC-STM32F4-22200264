@@ -26,7 +26,7 @@ void Button_init(void)
 {
     // Configure GPIO as input with internal pull-up
     GPIO_init(JEDI_BUTTON_PIN, INPUT);
-    GPIO_pupd(JEDI_BUTTON_PIN, PULL_UP);
+    GPIO_pupd(JEDI_BUTTON_PIN, PU);
 
     // Read the initial button state
     rawState = GPIO_read(JEDI_BUTTON_PIN);

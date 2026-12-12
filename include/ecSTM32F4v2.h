@@ -38,6 +38,17 @@ Description      : STM32F411 Library for EC
 #include "ecI2C2.h"
 #include "ecDHT11.h"
 
+// EC_Final_Project
+#include "jediCommon.h"
+#include "jediProtocol.h"
+#include "jediButton.h"
+#include "jediFSR.h"
+#include "jediMPU6050.h"
+#include "jediMotor.h"
+#include "jediWS2812.h"
+#include "jediSound.h"
+#include "jediAttack.h"
+
 // #define LED_PIN_NUCLEO 
 
 static inline void MCU_init(void){

@@ -21,7 +21,7 @@ Description      : Jedi Simulator - WS2812 LED Library
 #include <stdbool.h>
 
 // Pin and LED Definitions
-#define WS2812_PIN             PB_6
+#define WS2812_PIN             PB_5
 #define WS2812_LED_COUNT       144
 #define WS2812_BITS_PER_LED    24
 #define WS2812_BRIGHTNESS      32
@@ -29,8 +29,8 @@ Description      : Jedi Simulator - WS2812 LED Library
 // PWM Parameters
 #define WS2812_PSC             0
 #define WS2812_ARR             104
-#define WS2812_BIT_0           30
-#define WS2812_BIT_1           56
+#define WS2812_BIT_0           29
+#define WS2812_BIT_1           67
 
 // Buffer Parameters
 #define WS2812_RESET_SLOTS     320
